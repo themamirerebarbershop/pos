@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The MAMIRERE Barbershop</title>
+<meta name="theme-color" content="#121316">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MAMIRERE">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:#121316;color:#f2f0ea;font-family:system-ui,sans-serif;}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+iframe{display:block;width:100%;height:100%;border:0;}
+.lapis{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;padding:24px;text-align:center;background:#121316;}
+.lapis[hidden]{display:none;}
+.lapis img{width:120px;height:120px;border-radius:24px;}
+.lapis p{max-width:320px;font-size:14px;line-height:1.6;color:#9a978f;}
+.lapis h1{font-size:18px;}
+.tombol{display:block;width:100%;max-width:280px;padding:13px;border:1px solid #d4a94c;border-radius:10px;
+  background:transparent;color:#d4a94c;font:700 14px system-ui,sans-serif;text-decoration:none;cursor:pointer;}
+.tombol.utama{background:#d4a94c;color:#1a1509;}
+.tutup{background:none;border:0;color:#9a978f;font-size:12px;text-decoration:underline;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<iframe id="aplikasi" title="Aplikasi MAMIRERE" allow="autoplay; clipboard-write"></iframe>
+
+<div class="lapis" id="muat">
+  <img src="icon-192.png" alt="Logo The MAMIRERE Barbershop">
+  <p>Memuat aplikasi...</p>
+</div>
+
+<div class="lapis" id="bantuan" hidden>
+  <img src="icon-192.png" alt="">
+  <h1 id="judul">Aplikasi belum tampil</h1>
+  <p id="keterangan">Ketuk <b>Login Google</b>, masuk dengan akun yang terdaftar, lalu kembali ke sini dan ketuk <b>Muat ulang</b>.</p>
+  <a class="tombol utama" id="login" target="_blank" rel="noopener">Login Google</a>
+  <button class="tombol" onclick="location.reload()">Muat ulang</button>
+  <a class="tombol" id="langsung">Buka langsung</a>
+  <button class="tutup" onclick="sembunyikan()">Tutup pesan ini</button>
+</div>
+
+<script>
+// Alamat web app Apps Script (berakhiran /exec)
+const APP_URL = "https://script.google.com/macros/s/AKfycbyLMxuPG8N-FJ21GsKWWHojf452dm2jikFpkV-InJpumcw5iQX2Hr7SPmYiZe-9ODHN/exec";
+const BATAS_TUNGGU = 15000; // milidetik
+
+// Superadmin bisa membuka POS lewat ?page=pos
+const alamat = APP_URL + (new URLSearchParams(location.search).get("page") === "pos" ? "?page=pos" : "");
+const muat = document.getElementById("muat");
+const bantuan = document.getElementById("bantuan");
+let penunggu;
+
+function sembunyikan(){
+  clearTimeout(penunggu);
+  muat.hidden = true;
+  bantuan.hidden = true;
+}
+
+function tampilkanBantuan(){
+  muat.hidden = true;
+  bantuan.hidden = false;
+}
+
+// Aplikasi mengirim pesan "siap" setelah berhasil tampil
+window.addEventListener("message", e => {
+  if(!e.data || e.data.tmb !== "siap") return;
+  if(!new URL(e.origin).hostname.endsWith(".googleusercontent.com")) return;
+  sembunyikan();
+});
+
+document.getElementById("login").href = alamat;
+document.getElementById("langsung").href = alamat;
+
+if(navigator.onLine){
+  document.getElementById("aplikasi").src = alamat;
+  penunggu = setTimeout(tampilkanBantuan, BATAS_TUNGGU);
+}else{
+  document.getElementById("judul").innerText = "Tidak ada internet";
+  document.getElementById("keterangan").innerText = "Sambungkan internet, aplikasi akan dimuat otomatis.";
+  tampilkanBantuan();
+  window.addEventListener("online", () => location.reload());
+}
+
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
